@@ -234,6 +234,7 @@ class ApkInspector(private val context: Context) {
     } catch (_: Exception) {
         null
     }
+    }
 
     /** android:allowBackup flag of an ApplicationInfo (reflective; null if unavailable). */
     fun isAllowBackup(appInfo: ApplicationInfo): Boolean? {
