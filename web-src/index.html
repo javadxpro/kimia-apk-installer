@@ -24,6 +24,19 @@
   </div>
   <div id="app"></div>
   <noscript><p style="padding:24px;text-align:center">KIMIA APK Installer needs JavaScript (WebView).</p></noscript>
+  <script>
+    // Watchdog (classic script, runs even if modules are blocked):
+    // if the module bundle never boots — sandboxed iframe, blocked
+    // module fetch, old WebView — say so instead of spinning forever.
+    setTimeout(function () {
+      var app = document.getElementById('app');
+      var splash = document.getElementById('splash');
+      if (splash && app && app.childElementCount === 0) {
+        var sub = splash.querySelector('.splash-sub');
+        if (sub) sub.textContent = 'Loading is taking long — wait or reload';
+      }
+    }, 9000);
+  </script>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>

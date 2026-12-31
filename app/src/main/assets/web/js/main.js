@@ -335,4 +335,16 @@ async function bootApp() {
         setTimeout(() => splash.remove(), 450);
     }
 }
-void bootApp();
+// Boot: splash MUST always clear, even if a page renderer throws —
+// otherwise the app hangs forever on the loading screen.
+bootApp()
+    .catch((err) => {
+    console.error('KIMIA boot failed:', err);
+})
+    .finally(() => {
+    const splash = document.getElementById('splash');
+    if (splash) {
+        splash.classList.add('hide');
+        setTimeout(() => splash.remove(), 450);
+    }
+});
