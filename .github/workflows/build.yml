@@ -1,0 +1,101 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Pure tests + APK build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-src/package-lock.json
+
+      - name: Build web frontend (TypeScript -> APK assets)
+        working-directory: web-src
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Pure-logic JVM tests (kotlinc, no Android SDK needed)
+        run: bash scripts/run-pure-tests.sh
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Unit tests + assemble debug APK
+        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kimia-apk-installer-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  release:
+    name: Release APK (tags / manual)
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-src/package-lock.json
+
+      - name: Build web frontend
+        working-directory: web-src
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      # Release signing is optional: provide KIMIA_KEYSTORE_PATH /
+      # KIMIA_KEYSTORE_PASSWORD / KIMIA_KEY_ALIAS / KIMIA_KEY_PASSWORD
+      # repository secrets (or a signing.properties file) to sign properly.
+      # Without them Gradle produces an unsigned release APK.
+      - name: Assemble release APK
+        run: ./gradlew assembleRelease --stacktrace --no-daemon
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kimia-apk-installer-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Web frontend (dependencies only; compiled output IS committed under app assets)
+web-src/node_modules/
+web-src/dist/
+
+# Local toolchains used by scripts in sandboxes without a JDK/SDK
+.kimia-tools/
+*.apk
+!app/build/**
+
+# OS
+.DS_Store

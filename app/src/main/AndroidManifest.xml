@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      KIMIA APK Installer permissions.
+      * QUERY_ALL_PACKAGES: the core purpose of this app is listing/inspecting installed
+        packages; Android 11+ would otherwise hide most apps from PackageManager.
+      * REQUEST_INSTALL_PACKAGES: required declaration for PackageInstaller sessions
+        (the user still confirms via the system installer UI in standard mode).
+      * DELETE_PACKAGES: declared so that, where the platform grants it (e.g. privileged
+        installs), silent uninstall is possible. In normal installs it is simply not
+        granted and the app falls back to the standard uninstall confirmation UI.
+      * POST_NOTIFICATIONS: job completion notifications for long installs/backups.
+    -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Legacy storage read (API <= 32) for the Downloads browser; scoped storage + SAF
+         are used on newer versions. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <application
+        android:name=".KimiaApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Kimia"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- File associations: open APK / XAPK / APKM from file managers & browsers. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+                <data android:scheme="file" android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.apk" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.xapk" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.apkm" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.apk" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.xapk" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.apkm" />
+            </intent-filter>
+            <!-- Share targets ("Open with KIMIA" from other apps). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
+        <!-- Receives PackageInstaller session status callbacks. -->
+        <receiver
+            android:name=".install.InstallResultReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>
