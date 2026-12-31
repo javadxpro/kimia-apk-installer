@@ -59,7 +59,23 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Unit tests + assemble debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace --no-daemon
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest assembleDebug --continue --stacktrace --no-daemon 2>&1 | tee gradle-build.log
+          STATUS=${PIPESTATUS[0]}
+          {
+            echo "## Gradle errors (extracted)"
+            echo '```'
+            grep -E "^e: |error:|FAILURE|What went wrong|Unresolved|Execution failed|Could not|FAILED|Caused by" gradle-build.log | head -60
+            echo '--- last 40 lines ---'
+            tail -40 gradle-build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: |FAILURE:|What went wrong" gradle-build.log | head -25 | while IFS= read -r line; do
+            clean=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-280)
+            echo "::error::$clean"
+          done
+          exit $STATUS
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
