@@ -37,12 +37,26 @@ jobs:
       - name: Pure-logic JVM tests (kotlinc, no Android SDK needed)
         run: bash scripts/run-pure-tests.sh
 
-      # GitHub's ubuntu runners already ship the Android SDK + sdkmanager
-      # at $ANDROID_HOME; just add the API-35 platform we compile against.
+      # GitHub's ubuntu runners ship the Android SDK, but sdkmanager may
+      # not be on PATH — invoke it by absolute path and export ANDROID_HOME
+      # for later steps (Gradle/AGP).
       - name: Install SDK components
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          SDKMANAGER=""
+          for d in "$ANDROID_HOME" /usr/local/lib/android/sdk /opt/android-sdk "$HOME/Android/Sdk"; do
+            if [ -n "$d" ] && [ -x "$d/cmdline-tools/latest/bin/sdkmanager" ]; then
+              SDKMANAGER="$d/cmdline-tools/latest/bin/sdkmanager"
+              echo "ANDROID_HOME=$d" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found in any known SDK location" >&2
+            ls -la "$ANDROID_HOME" >&2 || true
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Unit tests + assemble debug APK
         run: ./gradlew testDebugUnitTest assembleDebug --stacktrace --no-daemon
@@ -82,12 +96,26 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
-      # GitHub's ubuntu runners already ship the Android SDK + sdkmanager
-      # at $ANDROID_HOME; just add the API-35 platform we compile against.
+      # GitHub's ubuntu runners ship the Android SDK, but sdkmanager may
+      # not be on PATH — invoke it by absolute path and export ANDROID_HOME
+      # for later steps (Gradle/AGP).
       - name: Install SDK components
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          SDKMANAGER=""
+          for d in "$ANDROID_HOME" /usr/local/lib/android/sdk /opt/android-sdk "$HOME/Android/Sdk"; do
+            if [ -n "$d" ] && [ -x "$d/cmdline-tools/latest/bin/sdkmanager" ]; then
+              SDKMANAGER="$d/cmdline-tools/latest/bin/sdkmanager"
+              echo "ANDROID_HOME=$d" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found in any known SDK location" >&2
+            ls -la "$ANDROID_HOME" >&2 || true
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       # Release signing is optional: provide KIMIA_KEYSTORE_PATH /
       # KIMIA_KEYSTORE_PASSWORD / KIMIA_KEY_ALIAS / KIMIA_KEY_PASSWORD
