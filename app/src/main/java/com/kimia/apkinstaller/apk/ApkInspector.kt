@@ -213,7 +213,8 @@ class ApkInspector(private val context: Context) {
         }
     }
 
-    fun installerPackageCompat(packageName: String): String? = try {
+    fun installerPackageCompat(packageName: String): String? {
+        return try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Reflective: InstallSourceInfo getters changed across API levels
             // (installerPackageName deprecated/removed in newer stubs).
