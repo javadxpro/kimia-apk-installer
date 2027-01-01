@@ -18,6 +18,9 @@ ROOT = os.path.normpath(
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # HTTP/1.1 enables keep-alive: one connection reused for all assets
+    # instead of a fresh TCP+TLS handshake per file through the proxy.
+    protocol_version = "HTTP/1.1"
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
